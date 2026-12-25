@@ -28,10 +28,10 @@ See [Known Limitations](#known-limitations) for the open items.
 
 # Revisions
 
-| Date (YYYY-MM-DD) | Version | Description of Changes | Author | Reviewer |
-|-------------------|---------|------------------------|--------|----------|
-| 2026-04-01 | `0.2.0` | Initial full-design documentation. | Areeb Iqbal, Arham Virendra Dodal | Dr. Alice Wang |
-| 2026-12-25 | `0.3.0` | Updated to match the final RTL and project reports: algorithm, port tables, FSM, clocking, resets, memory macros, linting, synthesis, CDC, LEC, place and route, DRC, LVS, and known limitations. | Areeb Iqbal, Arham Virendra Dodal | Pending |
+| Date (YYYY-MM-DD) | Version | Description of Changes | Author |
+|-------------------|---------|------------------------|--------|
+| 2026-04-01 | `0.2.0` | Initial full-design documentation. | Areeb Iqbal, Arham Virendra Dodal |
+| 2026-12-25 | `0.3.0` | Updated to match the final RTL and project reports: algorithm, port tables, FSM, clocking, resets, memory macros, linting, synthesis, CDC, LEC, place and route, DRC, LVS, and known limitations. | Areeb Iqbal, Arham Virendra Dodal |
 
 ---
 
