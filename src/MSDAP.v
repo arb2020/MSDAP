@@ -55,8 +55,6 @@ module MSDAP(
     wire [8:0] coeff_dataR;
     wire [15:0] x_dataL;
     wire [15:0] x_dataR;
-    wire zeroFlagD2S2PL;
-    wire zeroFlagD2S2PR;
     wire all_zeros, all_zeros_l, all_zeros_r;
     wire xStart, xClear;
 
@@ -91,14 +89,13 @@ module MSDAP(
         .en_S2P(en_S2P),
         .InputReady(InputReady),
 
-        .zeroFlagfromS2PL(zeroFlagD2S2PL),
-        .zeroFlagfromS2PR(zeroFlagD2S2PR),
-
         .EnRj(EnRj),
         .EnCoeff(EnCoeff),
         .EnX(EnX),
         .WMode(WMode),
+        .xWMode(xWMode),
         .WAddr(Addr),
+        .xWAddr(xAddr),
         .en_ALU(en_ALU),
         .Reset_ALU(Reset_ALU),
         .done(done),
@@ -118,8 +115,6 @@ module MSDAP(
         .Reset_n(Reset_in),
         .en_S2P(en_S2P),
         .Input_Ready(InputReady),
-        .zeroFlagL(zeroFlagD2S2PL),
-        .zeroFlagR(zeroFlagD2S2PR),
         .DataInL(DatainL),
         .DataInR(DatainR)
     );
@@ -242,7 +237,7 @@ module MSDAP(
 
     */
 
-    assign x_addrL = WMode ? Addr[7:0] : x_raddrL;
+    assign x_addrL = xWMode ? xAddr : x_raddrL;
 
     X_MEM x_mem_l(
         .RW0_clk(Sclk),
@@ -250,13 +245,13 @@ module MSDAP(
         .RW0_addr(x_addrL),
         .RW0_rdata(x_dataL),
         .RW0_wdata(DatainL),
-        .RW0_wmode(WMode),
+        .RW0_wmode(xWMode),
         .all_zeros(all_zeros_l),
         .Start(xStart),
         .clear(xClear)
     );
 
-    assign x_addrR = WMode ? Addr[7:0] : x_raddrR;
+    assign x_addrR = xWMode ? xAddr : x_raddrR;
 
     X_MEM x_mem_r(
         .RW0_clk(Sclk),
@@ -264,7 +259,7 @@ module MSDAP(
         .RW0_addr(x_addrR),
         .RW0_rdata(x_dataR),
         .RW0_wdata(DatainR),
-        .RW0_wmode(WMode),
+        .RW0_wmode(xWMode),
         .all_zeros(all_zeros_r),
         .Start(xStart),
         .clear(xClear)

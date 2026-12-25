@@ -26,17 +26,21 @@ module ALU_Controller (
     reg [2:0] currentState;
     reg [2:0] nextState;
 
+    reg shiftEnableState; 
+    // reg feedbackLoadValState;
+    reg pendingShift, pendingShiftState;
+
     parameter IDLE_S   = 3'b000;
     parameter EXEC_S   = 3'b001;
-    parameter ADD_N_SHIFT_S = 3'b010;
-    parameter SHIFT_S  = 3'b011;
+    // parameter ADD_N_SHIFT_S = 3'b010;
+    // parameter SHIFT_S  = 3'b011;
     parameter RESET_S  = 3'b100;
     parameter DONE_S   = 3'b101;
     parameter FINAL_ANS_S = 3'b110;
 
     always @(posedge Sclk or negedge Reset_in) begin
         if(!Reset_in) begin
-            rjCounter <= 8'h0000;
+            rjCounter <= 16'h0000;
             rjAddr <= 4'b0000;
             rj_address <= 4'h0;
             coeffCounter <= 9'b000000000;
@@ -51,6 +55,9 @@ module ALU_Controller (
             currentState <= IDLE_S;
             clear <= 1'b1;
             opcode <= 1'b0;
+            shiftEnableState <= 1'b0;
+           // feedbackLoadValState <= 1'b0;
+            pendingShiftState <= 1'b0;
         end
         else if(!en_ALU) begin
             rjCounter <= 16'h0000;
@@ -66,6 +73,7 @@ module ALU_Controller (
             done <= 1'b0;
             currentState <= IDLE_S;
             opcode <= 1'b0;
+            pendingShiftState <= 1'b0;
         end
         
         else begin
@@ -87,6 +95,9 @@ module ALU_Controller (
             //$display("[%0t] ALUSTATE=%0d -> NEXT=%0d  rjCnt=%0d rjAddr=%0d coeffCnt=%0d xVal=%0d",
              //$time, currentState, nextState,
              //rjCounter, rjAddr, coeffCounter, xVal);
+            shiftEnableState     <= shiftEnable;
+            // feedbackLoadValState <= feedbackLoadVal;
+            pendingShiftState <= pendingShift;
         end
     end
 
@@ -105,6 +116,7 @@ module ALU_Controller (
         feedbackLoadVal    = 1'b0;
         clearVal           = 1'b0;
         opcodeVal          = 1'b0;
+        pendingShift = 1'b0;
 
         case(currentState) 
             IDLE_S: begin
@@ -114,45 +126,49 @@ module ALU_Controller (
                         nextState = EXEC_S;
                     end
             RESET_S: begin
-                        rjCounterNext = 8'h0000;
+                        rjCounterNext = 16'h0000;
                         rjAddrNext = 4'b0000;
                         coeffCounterNext = 9'b000000000;
                         nextState = IDLE_S;
                         clearVal = 1'b1;
                      end
             EXEC_S: begin
-                        xAddrNext   = xVal - coeff[7:0];
-                        loadEnable = 1'b1;
-                        opcodeVal = coeff[8];
-                        if (coeffCounter >= 9'h1FF) begin
-                                nextState = FINAL_ANS_S;
-                        
-                    end else begin
-                        // default: we are advancing within this j
+                if (shiftEnableState) begin
+                    feedbackLoadVal = 1'b1;
+                    nextState = EXEC_S;
+                end
+                else if (pendingShiftState) begin
+                    shiftEnable = 1'b1;
+                    nextState   = EXEC_S;
+                end
+                else begin
+                    xAddrNext  = xVal - coeff[7:0];
+                    loadEnable = 1'b1;
+                    opcodeVal  = coeff[8];
+                    if (coeffCounter >= 9'h1FF) begin
+                        nextState = FINAL_ANS_S;
+                    end
+                    else begin
                         coeffCounterNext = coeffCounter + 1'b1;
-
-                        // advance rjCounter
-                        rjCounterNext = rjCounter + 1'b1;
-
-                        // if that increment completes the inner loop, shift
+                        rjCounterNext    = rjCounter + 1'b1;
                         if (rjCounterNext == rj) begin
-                            rjCounterNext = 8'h0000;
+                            rjCounterNext = 16'h0000;
                             rjAddrNext    = rjAddr + 1'b1;
-                            nextState = ADD_N_SHIFT_S;
-                        end else begin
-                        nextState     = EXEC_S;
+                            pendingShift  = 1'b1;
+                            nextState     = EXEC_S;
                         end
                     end
-                    end
-           SHIFT_S: begin
-                feedbackLoadVal = 1'b1;
-                nextState = EXEC_S;
-           end
+                end
+            end
+        //    SHIFT_S: begin
+        //         feedbackLoadVal = 1'b1;
+        //         nextState = EXEC_S;
+        //    end
 
-           ADD_N_SHIFT_S: begin
-                shiftEnable = 1'b1;
-                nextState = SHIFT_S;
-           end
+        //    ADD_N_SHIFT_S: begin
+        //         shiftEnable = 1'b1;
+        //         nextState = SHIFT_S;
+        //    end
            
            FINAL_ANS_S: begin
                     shiftEnable = 1'b1;
@@ -165,12 +181,11 @@ module ALU_Controller (
                 xValNext    = xVal + 1'b1;
                 nextState = RESET_S;
            end
-           
+
            
             default: nextState = IDLE_S;
         endcase
     end
-    
     
 
 endmodule

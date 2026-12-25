@@ -3,8 +3,6 @@ module dataController(
     input wire Start,
     input wire Reset_n,
     input wire Frame,
-    input wire zeroFlagfromS2PL,
-    input wire zeroFlagfromS2PR,
     input wire all_zeros,
 
     output reg InReady,
@@ -19,7 +17,9 @@ module dataController(
     output reg EnCoeff,
     output reg EnX,
     output reg WMode,
+    output reg xWMode,
     output reg [8:0] WAddr,
+    output reg [7:0] xWAddr,
     output reg en_ALU,
     input wire done,
 
@@ -33,7 +33,6 @@ module dataController(
 
 
     parameter INIT_S        = 4'b0000;
-    parameter INIT_COUNT_S  = 4'b1001;
     parameter WAIT_RJ_S     = 4'b0001;
     parameter READ_RJ_S     = 4'b0010;
     parameter WAIT_COEFF_S  = 4'b0011;
@@ -50,10 +49,12 @@ module dataController(
     reg [3:0] rjCounter, rjCounterNext; //For counting the values of Rj being stored.
     reg [8:0] coeffCounter, coeffCounterNext; //For counting the values of coeff.
     reg [7:0] xCounter, xCounterNext; //For counting the values of input values being stored in the circular loop.
+    reg [9:0] zeroCounter, zeroCounterNext; //For counting the values of zero
     reg InReadyNext;
     reg Reset_inNext, Reset_ALUNext;
     reg en_S2PNext, EnRjNext, EnCoeffNext, EnXNext;
     reg WModeNext, en_ALUNext, en_P2SNext, en_P2SVal;
+    reg xWModeNext;
     reg xStartNext, xClearNext;
     reg xStored, xStoredNext;
     reg doneVal, doneValNext;
@@ -61,6 +62,7 @@ module dataController(
     reg inputReceived, inputReceivedNext;
     reg [5:0] p2sCounter, p2sCounterNext;
     reg [8:0] WAddrVal ,WAddrNext; 
+    reg [7:0] xWAddrNext, xWAddrVal;
     reg tk, tkNext;
     reg ClockGateEnableNext;
  
@@ -70,6 +72,7 @@ module dataController(
             rjCounter       <= 4'h0;
             coeffCounter    <= 9'h000;
             xCounter        <= 8'h00;
+            zeroCounter     <= 10'h000;
             doneVal         <= 1'b1;
             en_P2SVal       <= 1'b0;
             en_S2P          <= 1'b0;
@@ -83,6 +86,9 @@ module dataController(
             WAddrVal        <= 9'h000;
             xStored         <= 1'b0;
             sleepingState   <= 1'b0;
+            xWMode          <= 1'b0;
+            xWAddr          <= 8'h00;
+            xWAddrVal       <= 8'h00;
             p2sCounter      <= 6'd0;
             InReady         <= 1'b0;
             Reset_in        <= 1'b0;
@@ -103,6 +109,7 @@ module dataController(
             rjCounter    <= rjCounterNext;
             coeffCounter <= coeffCounterNext;
             xCounter     <= xCounterNext;
+            zeroCounter  <= zeroCounterNext;
             doneVal      <= doneValNext;
             tk           <= tkNext;
             p2sCounter   <= p2sCounterNext;
@@ -122,6 +129,9 @@ module dataController(
             WMode       <= WModeNext;
             WAddr       <= WAddrNext;
             WAddrVal    <= WAddrNext;
+            xWAddr      <= xWAddrNext;
+            xWAddrVal   <= xWAddrNext;
+            xWMode      <= xWModeNext;
             xStored     <= xStoredNext;
             xStart      <= xStartNext;
             xClear      <= xClearNext;
@@ -146,6 +156,7 @@ module dataController(
         rjCounterNext       = rjCounter;
         coeffCounterNext    = coeffCounter;
         xCounterNext        = xCounter;
+        zeroCounterNext     = zeroCounter;
         doneValNext         = doneVal;
         tkNext              = tk;
         p2sCounterNext      = p2sCounter;
@@ -167,9 +178,10 @@ module dataController(
 
 
         WModeNext    = 1'b0;
-
+        xWModeNext 	 = 1'b0;
 
         WAddrNext    = WAddrVal;
+        xWAddrNext   = xWAddrVal;
         xStoredNext  = xStored;
         xStartNext   = 1'b0;
         xClearNext   = 1'b0;
@@ -182,21 +194,14 @@ module dataController(
         case(currentState) 
 
             INIT_S:         begin
-                                en_S2PNext = 1'b1;
-                                Reset_inNext = 1'b0;
-                                if(zeroFlagfromS2PL && zeroFlagfromS2PR) begin
-                                    nextState = INIT_COUNT_S;
-                                end
-                                else nextState = INIT_S;
-                            end
-
-            INIT_COUNT_S:   begin
                                 en_S2PNext  = 1'b1;
                                 EnCoeffNext = 1'b1;
                                 EnRjNext    = 1'b1;
                                 EnXNext     = 1'b1;
                                 WModeNext   = 1'b1;
+                                xWModeNext  = 1'b1;
                                 WAddrNext   = initCounter;
+                                xWAddrNext  = initCounter[7:0];
                                 xStartNext  = 1'b1;
                                 initCounterNext = initCounter + 1'b1;
 
@@ -204,7 +209,7 @@ module dataController(
                                     nextState = WAIT_RJ_S;
                                     en_S2PNext = 1'b1;
                                 end
-                                else nextState = INIT_COUNT_S;
+                                else nextState = INIT_S;
                             end
             WAIT_RJ_S:      begin
                                 en_S2PNext  = 1'b1;
@@ -287,13 +292,14 @@ module dataController(
                             InReadyNext       = 1'b1;
                             tkNext            = 1'b0;
                             inputReceivedNext = 1'b0;
+                            zeroCounterNext   = 10'd0;
 
                             if(!Reset_n) begin
                                 nextState = CLEARING_S;
                                 xCounterNext = 8'h00;
                                 EnXNext = 1'b1;
-                                WModeNext = 1'b1;
-                                WAddrNext = {1'b0,xCounter};
+                                xWModeNext = 1'b1;
+                                xWAddrNext = xCounter;
                                 Reset_inNext = 1'b0;
                                 en_S2PNext = 1'b1;
                             end
@@ -314,8 +320,8 @@ module dataController(
                                     en_S2PNext = 1'b1;
                                     xClearNext = 1'b1;
                                     EnXNext = 1'b1;
-                                    WModeNext = 1'b1;
-                                    WAddrNext = {1'b0, xCounter};
+                                    xWModeNext = 1'b1;
+                                    xWAddrNext = xCounter;
                                 end
                                 else begin
                                     en_S2PNext  = 1'b1;
@@ -325,8 +331,8 @@ module dataController(
                                     if(InputReady && !xStored) begin
                                         EnXNext = 1'b1;
                                         xStoredNext = 1'b1;
-                                        WModeNext = 1'b1;
-                                        WAddrNext = {1'b0,xCounter};
+                                        xWModeNext = 1'b1;
+                                        xWAddrNext = xCounter;
                                         xCounterNext = xCounter + 1'b1;
                                         nextState = WORKING_S;
                                     end
@@ -350,8 +356,8 @@ module dataController(
                                         xStoredNext = 1'b0;
                                         Reset_ALUNext = 1'b0;
                                         EnXNext = 1'b1;
-                                        WModeNext = 1'b1;
-                                        WAddrNext = {1'b0,8'b00000000};
+                                        xWModeNext = 1'b1;
+                                        xWAddrNext = 8'b00000000;
                                     end
                                     else
                                         nextState = WORKING_S;
@@ -363,8 +369,8 @@ module dataController(
                                 tkNext = 1'b0;
                                 xCounterNext = xCounter + 1'b1;
                                 EnXNext = 1'b1;
-                                WModeNext = 1'b1;
-                                WAddrNext = {1'b0,xCounter};
+                                xWModeNext = 1'b1;
+                                xWAddrNext = xCounter;
                                 xClearNext = 1'b1;
                                 if(!Reset_n) begin
                                     nextState = CLEARING_S;
@@ -386,19 +392,20 @@ module dataController(
                                 InReadyNext = 1'b1;
                                 en_S2PNext = 1'b1;
                                 EnXNext = 1'b1;
-                                WModeNext = 1'b1;
-                                WAddrNext = 9'b000000000;
+                                xWModeNext = 1'b1;
+                                xWAddrNext = 8'b00000000;
                                 if(!Reset_n) begin
                                     nextState           = CLEARING_S; 
                                     xCounterNext        = 8'h00;
                                     xStoredNext         = 1'b0;
                                     sleepingStateNext   = 1'b0;    // critical — clear sleep flag
+                                    zeroCounterNext     = 10'd0;     // clear zero counter
                                     Reset_inNext        = 1'b0;
                                     en_S2PNext          = 1'b1;
                                     xClearNext          = 1'b1;
                                     EnXNext             = 1'b1;
-                                    WModeNext           = 1'b1;
-                                    WAddrNext           = 9'b000000000;
+                                    xWModeNext          = 1'b1;
+                                    xWAddrNext          = 8'b00000000;
                                 end
 
                                 else if(InputReady) begin
@@ -410,6 +417,7 @@ module dataController(
                                         xCounterNext = 8'h00;
                                         nextState = WORKING_S;
                                         sleepingStateNext = 1'b0;
+                                        zeroCounterNext = 10'd0;
 
                                     end
                                 end  

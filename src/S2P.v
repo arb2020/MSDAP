@@ -6,8 +6,6 @@ module S2P #(parameter OUTWIDTH = 16)(
     input wire Reset_n,
     input wire en_S2P,
     output reg Input_Ready,
-    output reg zeroFlagL,
-    output reg zeroFlagR,
     output reg [OUTWIDTH-1:0] DataInL,
     output reg [OUTWIDTH-1:0] DataInR
 );
@@ -15,14 +13,10 @@ module S2P #(parameter OUTWIDTH = 16)(
     reg [4:0] Counter;
     always @(negedge Dclk or negedge Reset_n) begin
         if (!Reset_n) begin
-            // DataIn      <= {OUTWIDTH{1'b0}};
             DataInL      <= {OUTWIDTH{1'b0}};
             DataInR      <= {OUTWIDTH{1'b0}};
             Counter     <= 5'd0;
             Input_Ready <= 1'b1;
-            // zeroFlag    <= 1'b0;
-            zeroFlagL   <= 1'b1;
-            zeroFlagR   <= 1'b1;
         end
         else if (en_S2P) begin
             if (Frame) begin
@@ -30,8 +24,6 @@ module S2P #(parameter OUTWIDTH = 16)(
                 DataInR      <= {{(OUTWIDTH-1){1'b0}}, InputR};
                 Counter     <= 5'd1;
                 Input_Ready <= 1'b0;
-                zeroFlagL   <= 1'b0;
-                zeroFlagR   <= 1'b0;
             end
             else if (Counter > 0 && Counter < OUTWIDTH) begin
                 DataInL <= {DataInL[OUTWIDTH-2:0], InputL};
@@ -39,20 +31,14 @@ module S2P #(parameter OUTWIDTH = 16)(
                 if (Counter == OUTWIDTH-1) begin
                     Counter     <= 5'd0;
                     Input_Ready <= 1'b1;
-                    zeroFlagL   <= ({DataInL[OUTWIDTH-2:0], InputL} == {OUTWIDTH{1'b0}});
-                    zeroFlagR   <= ({DataInR[OUTWIDTH-2:0], InputR} == {OUTWIDTH{1'b0}});
                 end
                 else begin
                     Counter     <= Counter + 1'b1;
                     Input_Ready <= 1'b0;
-                    zeroFlagL   <= 1'b0;
-                    zeroFlagR   <= 1'b0;
                 end
             end
             else begin
                 Input_Ready <= 1'b0;
-                zeroFlagL   <= 1'b0;
-                zeroFlagR   <= 1'b0;
             end
         end
     end
