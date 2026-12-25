@@ -1,0 +1,20 @@
+    Hinst Name       Module Name          Inst Count           Total Area
+----------------------------------------------------------------------
+MSDAP                                           3713            19964.187
+ alu_pathL           MSDAP_ALU                   893              116.596
+  alu_pathL/ALU_Con  ALU_Controller              370               44.367
+  alu_pathL/AS       addSub                      311               44.877
+  alu_pathL/oBS      oneBitShift                 206               26.915
+ alu_pathR           MSDAP_ALU_200               889              115.649
+  alu_pathR/ALU_Con  ALU_Controller_198          367               44.002
+  alu_pathR/AS       addSub_203                  315               45.023
+  alu_pathR/oBS      oneBitShift_441             202               26.244
+ coeff_mem_l         CO_MEM                       79             5866.399
+ coeff_mem_r         CO_MEM_199                   76             5865.991
+ ctrl                dataController              484               52.794
+ p2s_out             P2S                         400               65.916
+ rj_mem_l            R_MEM                         9              169.122
+ rj_mem_r            R_MEM_440                    11              169.238
+ s2p_in              S2P                         164               25.573
+ x_mem_l             X_MEM                       139             3737.182
+ x_mem_r             X_MEM_202                   136             3736.555
